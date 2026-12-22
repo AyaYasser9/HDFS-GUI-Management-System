@@ -1760,68 +1760,84 @@ class HDFSDashboard(ctk.CTk):
     # =====================================
 
     def delete_hdfs_directory(self):
-        self.set_directory_action_ui("delete")
+     self.set_directory_action_ui("delete")
 
-        path = self.get_directory_path()
-        if not path:
-            return
+     path = self.get_directory_path()
+     if not path:
+        return
 
-        if path == "/":
-            messagebox.showerror(
-                "Operation Not Allowed",
-                "Deleting the HDFS root directory is not allowed."
-            )
-            return
-
-        recursive = self.recursive_var.get()
-        warning = f"Are you sure you want to delete:\\n{path}?"
-
-        if recursive:
-            warning += (
-                "\\n\\nWARNING: All files and subdirectories "
-                "inside this directory will also be deleted."
-            )
-
-        confirm = messagebox.askyesno(
-            "Confirm Directory Deletion",
-            warning
+     if path == "/":
+        messagebox.showerror(
+            "Operation Not Allowed",
+            "Deleting the HDFS root directory is not allowed."
         )
-        if not confirm:
-            return
+        return
 
-        result = self.directory_ops.delete_directory(
-            path,
-            recursive=recursive
+    # Check directory contents
+     contents = self.directory_ops.list_directory(path)
+
+     if not contents["success"]:
+        self.set_directory_result(contents["message"], False)
+        return
+
+     is_not_empty = len(contents["entries"]) > 0
+
+     warning = f"Are you sure you want to delete:\n{path}?"
+
+     if is_not_empty:
+        warning += (
+            "\n\nWARNING: This directory is not empty.\n"
+            "All files and subdirectories inside it "
+            "will also be permanently deleted."
         )
 
-        if not result["success"]:
-            self.set_directory_result(result["message"], False)
-            return
+     confirm = messagebox.askyesno(
+        "Confirm Directory Deletion",
+        warning
+    )
 
-        verification = self.directory_ops.directory_exists(path)
-        if not verification["success"]:
-            self.set_directory_result(
-                "Deletion verification failed: " + verification["message"],
-                False
-            )
-            return
+     if not confirm:
+        return
 
-        if verification["exists"]:
-            self.set_directory_result(
-                f"Directory still exists: {path}",
-                False
-            )
-            return
+    # Automatically enable recursive deletion when needed
+     result = self.directory_ops.delete_directory(
+        path,
+        recursive=is_not_empty
+    )
 
+     if not result["success"]:
+        self.set_directory_result(result["message"], False)
+        return
+
+    # Verify deletion
+     verification = self.directory_ops.directory_exists(path)
+
+     if not verification["success"]:
         self.set_directory_result(
-            f"Directory deleted successfully: {path}",
-            True
+            "Deletion verification failed: " + verification["message"],
+            False
         )
+        return
 
-        parent_path = posixpath.dirname(path.rstrip("/")) or "/"
-        self.directory_path_entry.delete(0, "end")
-        self.directory_path_entry.insert(0, parent_path)
-        self.list_hdfs_directory()
+     if verification["exists"]:
+        self.set_directory_result(
+            f"Directory still exists: {path}",
+            False
+        )
+        return
+
+     self.set_directory_result(
+        f"Directory deleted successfully: {path}",
+        True
+    )
+
+    # Navigate to parent directory
+     parent_path = posixpath.dirname(path.rstrip("/")) or "/"
+
+     self.directory_path_entry.delete(0, "end")
+     self.directory_path_entry.insert(0, parent_path)
+
+     self.list_hdfs_directory()
 
     # =====================================
     # RENAME DIRECTORY

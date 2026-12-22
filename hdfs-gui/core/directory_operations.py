@@ -44,29 +44,35 @@ class DirectoryOperations:
 
     # 2. Delete Directory
     def delete_directory(self, path, recursive=False):
+     try:
+        response = requests.delete(
+            self._url(path),
+            params=self._params(
+                "DELETE",
+                recursive=str(recursive).lower()
+            ),
+            timeout=30
+        )
 
-        try:
-            response = requests.delete(
-                self._url(path),
-                params=self._params(
-                    "DELETE",
-                    recursive=str(recursive).lower()
-                ),
-                timeout=30
-            )
-
-            response.raise_for_status()
-
-            success = response.json().get("boolean", False)
-
+        if not response.ok:
             return {
-                "success": success,
-                "message": "Directory deleted successfully"
-                if success else "Directory deletion failed"
+                "success": False,
+                "message": (
+                    f"HTTP {response.status_code}: "
+                    f"{response.text}"
+                )
             }
 
-        except Exception as error:
-            return {"success": False, "message": str(error)}
+        success = response.json().get("boolean", False)
+
+        return {
+            "success": success,
+            "message": "Directory deleted successfully"
+            if success else "Directory deletion failed"
+        }
+
+     except requests.RequestException as error:
+        return {"success": False, "message": str(error)}
 
     # 3. Rename Directory
     def rename_directory(self, source_path, destination_path):
