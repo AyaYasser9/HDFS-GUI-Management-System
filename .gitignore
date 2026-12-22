@@ -1,0 +1,22 @@
+﻿# Python
+venv/
+**/venv/
+__pycache__/
+*.py[cod]
+
+# Tests
+tests/
+**/tests/
+test_*.py
+animalss.txt
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,51 @@
+version: "3.8"
+
+# ============================================================
+#  - HDFS Standalone
+# NameNode + DataNode only. No YARN, no MapReduce.
+# Low-resource footprint: designed to run on 2-4GB RAM machines.
+# ============================================================
+
+services:
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: hdfs-namenode
+    restart: "no"
+    ports:
+      - "9870:9870"   # NameNode Web UI
+      - "9000:9000"   # HDFS RPC (client / DataNode connections)
+    volumes:
+      - namenode_data:/hadoop/dfs/name
+    environment:
+      - CLUSTER_NAME=mini-bigdata-lab
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hdfs-net
+
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: hdfs-datanode
+    restart: "no"
+    depends_on:
+      - namenode
+    ports:
+      - "9864:9864"
+      - "9866:9866"   # DataNode Web UI
+    volumes:
+      - datanode_data:/hadoop/dfs/data
+    environment:
+      - SERVICE_PRECONDITION=namenode:9870
+      - HDFS_CONF_dfs_datanode_hostname=${HDFS_DATANODE_HOST}
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hdfs-net
+
+volumes:
+  namenode_data:
+  datanode_data:
+
+networks:
+  hdfs-net:
+    driver: bridge
